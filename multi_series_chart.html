@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <title>Multi-Series Chart: Revenue vs Expenses</title>
+  <style>
+    body { font-family: sans-serif; background: #f9fafb; }
+    svg { background: #fff; box-shadow: 0 0 10px #ccc; border-radius: 8px; }
+    .line { fill: none; stroke-width: 2.5px; }
+    .revenue { stroke: #2563eb; }
+    .expenses { stroke: #f59e0b; }
+    text { font-size: 12px; }
+    .legend rect { stroke-width: 0; }
+  </style>
+</head>
+<body>
+  <h2>Multi-Series Chart: Revenue and Expenses Over Time</h2>
+  <svg width="700" height="400"></svg>
+
+  <script>
+    const margin = {top: 40, right: 30, bottom: 60, left: 70};
+    const width = 700, height = 400;
+
+    const svg = d3.select("svg");
+
+    d3.csv("company_growth.csv").then(data => {
+      data.forEach(d => {
+        d.Year = +d.Year;
+        d.Revenue = +d.Revenue;
+        d.Expenses = +d.Expenses;
+      });
+
+      const x = d3.scaleBand()
+        .domain(data.map(d => d.Year))
+        .range([margin.left, width - margin.right]);
+
+      const y = d3.scaleLinear()
+        .domain([0, d3.max(data, d => Math.max(d.Revenue, d.Expenses))]).nice()
+        .range([height - margin.bottom, margin.top]);
+
+      const line = d3.line()
+        .x(d => x(d.Year) + x.bandwidth()/2)
+        .y(d => y(d.Revenue));
+
+      const line2 = d3.line()
+        .x(d => x(d.Year) + x.bandwidth()/2)
+        .y(d => y(d.Expenses));
+
+      svg.append("path")
+        .datum(data)
+        .attr("class", "line revenue")
+        .attr("d", line)
+        .attr("stroke", "#2563eb");
+
+      svg.append("path")
+        .datum(data)
+        .attr("class", "line expenses")
+        .attr("d", line2)
+        .attr("stroke", "#f59e0b");
+
+      svg.append("g")
+        .attr("transform", `translate(0,${height - margin.bottom})`)
+        .call(d3.axisBottom(x));
+
+      svg.append("g")
+        .attr("transform", `translate(${margin.left},0)`)
+        .call(d3.axisLeft(y));
+
+      svg.append("text")
+        .attr("x", width / 2)
+        .attr("y", 25)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "16px")
+        .text("Revenue and Expenses (in millions)");
+
+      // Legend
+      const legend = svg.append("g").attr("class", "legend").attr("transform", "translate(520,50)");
+      legend.append("rect").attr("x", 0).attr("y", 0).attr("width", 12).attr("height", 12).attr("fill", "#2563eb");
+      legend.append("text").attr("x", 20).attr("y", 10).text("Revenue");
+      legend.append("rect").attr("x", 0).attr("y", 20).attr("width", 12).attr("height", 12).attr("fill", "#f59e0b");
+      legend.append("text").attr("x", 20).attr("y", 30).text("Expenses");
+    });
+  </script>
+</body>
+</html>
